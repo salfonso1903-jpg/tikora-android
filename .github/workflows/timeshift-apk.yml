@@ -34,25 +34,33 @@ jobs:
           packages: "platform-tools"
       - name: Install Android platform and build tools
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-      - name: Download CC0 3D models
+      - name: Download realistic CC0 PBR game assets
         working-directory: timeshift
         run: |
           mkdir -p public/assets
-          curl -L --fail --retry 3 -A "Mozilla/5.0" "https://gamecrew.ai/library/community--model-knight-016c53/file/model.glb" -o public/assets/knight.glb
-          curl -L --fail --retry 3 -A "Mozilla/5.0" "https://gamecrew.ai/library/community--model-skeleton_warrior-24f451/file/model.glb" -o public/assets/skeleton-warrior.glb
-          curl -L --fail --retry 3 -A "Mozilla/5.0" "https://cdn.mint.gg/owned-artifacts/2642686bece18dedfcf198e92491a798cf8fec9c0a1da07793269643911e80b9" -o public/assets/castle-gatehouse.glb
-          curl -L --fail --retry 3 -A "Mozilla/5.0" "https://grab3d.com/dl/low-poly-horse/low-poly-horse.glb" -o public/assets/horse.glb
-          test -s public/assets/knight.glb
-          test -s public/assets/skeleton-warrior.glb
-          test -s public/assets/castle-gatehouse.glb
-          test -s public/assets/horse.glb
+          curl -L --fail --retry 3 "https://vibeassets.io/download/lvj49vzlzd" -o public/assets/knight.glb
+          curl -L --fail --retry 3 "https://vibeassets.io/download/bgvqztpyki" -o public/assets/soldier.glb
+          curl -L --fail --retry 3 "https://vibeassets.io/download/9h7odik5fl" -o public/assets/captain.glb
+          curl -L --fail --retry 3 "https://vibeassets.io/download/k6bdm27lba" -o public/assets/inquisitor.glb
+          curl -L --fail --retry 3 "https://vibeassets.io/download/zpepqtthci?combined=1" -o public/assets/motion.glb
+          curl -L --fail --retry 3 "https://vibeassets.io/download/i6qxdomxi0" -o public/assets/sword.glb
+          curl -L --fail --retry 3 "https://cdn.mint.gg/owned-artifacts/a86d7ad6e8660c381312222d2f243a6fac395536bde22e4d6f8aadb31cde4bfa" -o public/assets/castle.glb
+          curl -L --fail --retry 3 "https://cdn.mint.gg/owned-artifacts/a44b8c0d3b335614c234604a7eb52baf77a135282e85dbe236d865064e78002b" -o public/assets/colosseum.glb
+          curl -L --fail --retry 3 "https://cdn.mint.gg/owned-artifacts/45dece1a5ddba598c2d931ff6c5715c9efe5457bd4642381aed5af4e02e15aed" -o public/assets/city.glb
+          curl -L --fail --retry 3 "https://cdn.mint.gg/owned-artifacts/b00f3949d7e5dbb2d220eabb947ba62d58f1a15b82485107acff9765502e342b" -o public/assets/future.glb
+          curl -L --fail --retry 3 "https://cdn.mint.gg/owned-artifacts/79f1597648310df733b5890fa736159e6200aaccac622ec66afe52673e17e408" -o public/assets/horse.glb
+          for asset in knight soldier captain inquisitor motion sword castle colosseum city future horse; do
+            test -s "public/assets/$asset.glb"
+            echo "Verified $asset.glb: $(stat -c%s "public/assets/$asset.glb") bytes"
+          done
+          du -sm public/assets | awk '{ if ($1 > 5000) { print "Asset pack exceeds 5 GB"; exit 1 } }'
       - name: Install dependencies and build 3D game
         working-directory: timeshift
         run: |
           npm install --no-audit --no-fund
           npm run build
           test -s www/index.html
-          test -s www/assets/knight.glb
+          test -s www/assets/knight.glb\n          test -s www/assets/colosseum.glb\n          test -s www/assets/castle.glb\n          test -s www/assets/horse.glb
       - name: Add Android platform
         working-directory: timeshift
         run: npx cap add android
@@ -71,7 +79,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: TIME-SHIFT-3D-APK-0.6.0
+          name: TIME-SHIFT-3D-APK-0.7.0
           path: timeshift/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30

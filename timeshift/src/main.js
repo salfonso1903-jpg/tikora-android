@@ -54,47 +54,10 @@ const eras={
 };
 let era='medieval';
 const worlds={};
-function createCastle(){
- const g=group();
- const stone=mats.stone, dark=mats.darkStone;
- box(g,stone,0,3,-26,24,6,2);box(g,stone,-11,3,-16,2,6,22);box(g,stone,11,3,-16,2,6,22);
- for(const x of [-11,11]){cylinder(g,stone,x,7,-25,2.5,2.8,9,12);cylinder(g,dark,x,11.7,-25,2.8,2.8,1,12);for(let k=0;k<8;k++){const a=k*Math.PI/4;box(g,stone,x+Math.cos(a)*2.15,12.3,-25+Math.sin(a)*2.15,.65,1.2,.65);}}
- box(g,dark,0,3,-24.8,5,6,.6);box(g,mat('#392c27'),0,2,-24.45,3.2,4.2,.3);
- for(let x=-8;x<=8;x+=2){box(g,dark,x,5.1,-24.8,.7,1,.5);}
- for(let z=-10;z<=1;z+=5){box(g,mats.wood,-13,2,z,.5,4,.5);box(g,mats.wood,13,2,z,.5,4,.5);}
- // Battlements and banners
- for(let x=-9;x<=9;x+=3){box(g,stone,x,6.7,-25,1.2,1.3,2);}
- const banner=mat('#8b2837');for(const x of [-7,7]){cylinder(g,mats.gold,x,7.8,-25,.08,.08,5,8);box(g,banner,x,8.7,-25,.1,2.1,1.3);}
- // outer road
- box(g,mats.dirt,0,.03,10,12,.05,55,false);
- for(let i=0;i<22;i++){const x=(Math.random()-.5)*45,z=-12-Math.random()*36;const trunk=cylinder(g,mats.wood,x,1.2,z,.35,.5,2.4);sphere(g,mat('#3c5c3c'),x,3,z,1.35,1.6,1.3);}
- return g;
-}
-function createArena(){
- const g=group();g.visible=false;
- cylinder(g,mats.sand,0,.12,-24,18,18,.25,64);
- cylinder(g,mats.darkStone,0,.25,-24,18.5,18.5,.25,64);
- for(let i=0;i<28;i++){const a=i/28*Math.PI*2,x=Math.cos(a)*17,z=-24+Math.sin(a)*17;cylinder(g,mats.stone,x,4,z,.65,.8,8,10);cylinder(g,mats.gold,x,8.15,z,.86,.86,.3,10);}
- for(let i=0;i<8;i++){const x=-28+i*8;box(g,mats.stone,x,4,-42,5,8,3);}
- return g;
-}
-function createModern(){
- const g=group();g.visible=false;
- box(g,mats.asphalt,0,.04,-20,34,.12,70,false);
- for(let i=0;i<18;i++){const x=(i%6-2.5)*9,z=-35-Math.floor(i/6)*19,h=10+Math.random()*22;
- const b=box(g,mats.concrete,x,h/2,z,6,h,6);for(let y=3;y<h-1;y+=3)for(let k=-1;k<=1;k++){box(g,mat('#9bd0df',.3,.2),x+k*1.6,y,z+3.05,1,.8,.05,false);}}
- for(let i=0;i<14;i++){const x=(Math.random()-.5)*34,z=-12-Math.random()*55;box(g,mats.darkStone,x,.7,z,2,1.4,1);}
- return g;
-}
-function createFuture(){
- const g=group();g.visible=false;
- const floor=box(g,mat('#1d2a45',.3,.5),0,-.15,-22,44,.3,74,false);
- const glow=mat('#25dfff',.25,.7);const purple=mat('#8d55e9',.28,.5);
- for(let i=0;i<15;i++){const x=(i%5-2)*9,z=-34-Math.floor(i/5)*18,h=13+Math.random()*23;box(g,mat('#273854',.32,.7),x,h/2,z,5,h,5);for(let y=2;y<h;y+=3)box(g,i%2?glow:purple,x,y,z+2.53,3,.1,.08,false);}
- for(let x=-18;x<=18;x+=6){cylinder(g,glow,x,1,-10,.09,.09,2,8);sphere(g,glow,x,2,-10,.3);}
- const ring=new THREE.Mesh(new THREE.TorusGeometry(8,.28,12,64),glow);ring.position.set(0,8,-35);ring.castShadow=true;g.add(ring);
- return g;
-}
+function createCastle(){ return group(); }
+function createArena(){ return group(); }
+function createModern(){ return group(); }
+function createFuture(){ return group(); }
 worlds.medieval=createCastle();worlds.ancient=createArena();worlds.modern=createModern();worlds.future=createFuture();
 
 function makePerson(team='player'){
@@ -134,14 +97,22 @@ function fitAsset(model, targetHeight, faceForward=true) {
  model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
  return model;
 }
-function attachAnimatedAsset(target, gltf, targetHeight) {
+function addStaticAsset(gltf, parent, targetHeight, position, rotationY=0) {
+ const model = SkeletonUtils.clone(gltf.scene);
+ fitAsset(model, targetHeight, false);
+ model.position.set(position[0], position[1], position[2]);
+ model.rotation.y = rotationY;
+ parent.add(model);
+ return model;
+}
+function attachAnimatedAsset(target, gltf, targetHeight, extraClips = [], swordAsset = null) {
  const model = SkeletonUtils.clone(gltf.scene);
  fitAsset(model, targetHeight, true);
  // Keep the controller/root and physics logic, replace only the temporary blockout body.
  for (const child of target.children) child.visible = false;
  target.add(model);
  const mixer = new THREE.AnimationMixer(model);
- const clips = gltf.animations || [];
+ const clips = [...(gltf.animations || []), ...extraClips];
  const findClip = (...names) => clips.find(c => names.some(n => c.name.toLowerCase().includes(n)));
  const selected = {
   idle: findClip('idle'),
@@ -153,6 +124,7 @@ function attachAnimatedAsset(target, gltf, targetHeight) {
  const actions = {};
  for (const [key, clip] of Object.entries(selected)) if (clip) actions[key] = mixer.clipAction(clip);
  target.userData.assetModel = model;
+ if (swordAsset) addRealisticSword(model, swordAsset);
  target.userData.assetMixer = mixer;
  target.userData.assetActions = actions;
  target.userData.activeAssetAction = '';
@@ -166,39 +138,83 @@ function playAssetAction(target, key) {
  if (previous) previous.fadeOut(.18);
  target.userData.activeAssetAction = key;
 }
+function addRealisticSword(model, swordAsset) {
+ let hand = null;
+ model.traverse(node => {
+  const name = node.name.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!hand && (name === 'righthand' || name.endsWith('righthand') || name.includes('mixamorigrighthand'))) hand = node;
+ });
+ if (!hand) {
+  console.warn('Right-hand bone not found; realistic sword skipped for this model.');
+  return;
+ }
+ const weapon = SkeletonUtils.clone(swordAsset.scene);
+ const bounds = new THREE.Box3().setFromObject(weapon);
+ const size = new THREE.Vector3();
+ bounds.getSize(size);
+ const longest = Math.max(size.x, size.y, size.z, 0.001);
+ weapon.scale.setScalar(1.05 / longest);
+ weapon.position.set(0, -0.22, -0.04);
+ weapon.rotation.set(Math.PI / 2, Math.PI, 0);
+ hand.add(weapon);
+}
 async function loadGameAssets() {
  const jobs = [
-  ['knight','knight.glb'],['skeleton','skeleton-warrior.glb'],
-  ['castle','castle-gatehouse.glb'],['horse','horse.glb']
+  ['knight','knight.glb'],['soldier','soldier.glb'],
+  ['captain','captain.glb'],['inquisitor','inquisitor.glb'],['motion','motion.glb'],
+  ['castle','castle.glb'],['colosseum','colosseum.glb'],
+  ['city','city.glb'],['future','future.glb'],
+  ['horse','horse.glb'],['sword','sword.glb']
  ];
  const loaded = {};
  await Promise.all(jobs.map(async ([key,file]) => {
   try { loaded[key] = await gltfLoader.loadAsync(assetBase + file); }
-  catch (err) { console.warn('Asset load failed:', file, err); }
+  catch (err) { console.error('Required high-detail asset failed:', file, err); }
  }));
+ const sharedClips = ['motion','captain','inquisitor']
+  .flatMap(key => loaded[key]?.animations || []);
  if (loaded.knight) {
-  attachAnimatedAsset(player, loaded.knight, 2.05);
+  attachAnimatedAsset(player, loaded.knight, 2.05, sharedClips, loaded.sword);
   playAssetAction(player,'idle');
  }
- if (loaded.skeleton) {
-  for (const enemy of enemies) {
-   attachAnimatedAsset(enemy, loaded.skeleton, 2.0);
+ const enemyVariants = [loaded.soldier, loaded.captain, loaded.inquisitor].filter(Boolean);
+ if (enemyVariants.length) {
+  enemies.forEach((enemy, index) => {
+   attachAnimatedAsset(enemy, enemyVariants[index % enemyVariants.length], 2.0, sharedClips, loaded.sword);
    playAssetAction(enemy,'idle');
-  }
+  });
  }
- if (loaded.castle) {
-  const castle = SkeletonUtils.clone(loaded.castle.scene);
-  fitAsset(castle, 18, false);
-  castle.position.set(0,0,-28);
-  worlds.medieval.add(castle);
+ if (loaded.castle) addStaticAsset(loaded.castle, worlds.medieval, 18, [0,0,-28]);
+ if (loaded.colosseum) addStaticAsset(loaded.colosseum, worlds.ancient, 17, [0,0,-25]);
+ if (loaded.city) {
+  const citySpots = [
+   [-19,-31,13], [19,-31,13], [-20,-10,12], [20,-10,12],
+   [-30,-49,15], [30,-49,15], [-31,10,12], [31,10,12]
+  ];
+  citySpots.forEach(([x,z,h], index) => {
+   const building = addStaticAsset(loaded.city, worlds.modern, h, [x,0,z], index % 2 ? Math.PI : 0);
+  });
+ }
+ if (loaded.future) {
+  const futureSpots = [
+   [-20,-31,16], [20,-31,16], [-21,-9,14], [21,-9,14],
+   [-31,-49,17], [31,-49,17], [-31,11,14], [31,11,14]
+  ];
+  futureSpots.forEach(([x,z,h], index) => {
+   addStaticAsset(loaded.future, worlds.future, h, [x,0,z], index % 2 ? Math.PI / 2 : 0);
+  });
  }
  if (loaded.horse) {
   const mount = SkeletonUtils.clone(loaded.horse.scene);
   fitAsset(mount, 1.7, true);
   for (const child of horse.children) child.visible = false;
-  horse.add(mount); horse.visible = false;
+  horse.add(mount);
+  horse.userData.hasRealModel = true;
+  horse.visible = false;
  }
- if (loaded.knight || loaded.skeleton || loaded.castle) say('3D model varlıkları yüklendi.');
+ const missing = jobs.filter(([key]) => !loaded[key]).map(([,file]) => file);
+ if (missing.length) say('Eksik 3D varlık: ' + missing.join(', '));
+ else say('Gerçekçi PBR savaş varlıkları yüklendi.');
 }
 loadGameAssets();
 
@@ -234,7 +250,7 @@ canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return
 canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
 document.querySelector('#attack').addEventListener('pointerdown',e=>{e.preventDefault();attack();});
 document.querySelector('#jump').addEventListener('pointerdown',e=>{e.preventDefault();if(state.onGround){state.vy=7.2;state.onGround=false;}});
-document.querySelector('#interact').addEventListener('pointerdown',e=>{e.preventDefault();if(player.position.distanceTo(horse.position)<3.3){horse.visible=true;say('Atın yanında keşif yapıyorsun.');}else say('Yakında etkileşime girilecek bir nesne yok.');});
+document.querySelector('#interact').addEventListener('pointerdown',e=>{e.preventDefault();if(player.position.distanceTo(horse.position)<3.3 && horse.userData.hasRealModel){horse.visible=true;say('Eyerli ata yaklaştın.');}else say('Yakında etkileşime girilecek bir nesne yok.');});
 
 function attack(){
  if(state.attackCooldown>0)return;
@@ -266,6 +282,10 @@ function animate(){
  if(move.lengthSq()>.01){const targetYaw=Math.atan2(-move.x,-move.z);player.rotation.y=THREE.MathUtils.lerp(player.rotation.y,targetYaw,Math.min(1,dt*10));}
  state.vy-=18*dt;player.position.y+=state.vy*dt;if(player.position.y<=0){player.position.y=0;state.vy=0;state.onGround=true;}
  const moving=move.lengthSq()>.01;
+ if (player.userData.assetMixer) {
+  player.userData.assetMixer.update(dt);
+  playAssetAction(player, state.attackTime > 0 ? 'attack' : (moving ? 'run' : 'idle'));
+ }
  const walk=Math.sin(t*10)*(moving?0.7:0.04);
  player.userData.leftLeg.rotation.x=walk;player.userData.rightLeg.rotation.x=-walk;
  player.userData.leftArm.rotation.x=-walk*.7;player.userData.rightArm.rotation.x=state.attackTime>0?-2.4+state.attackTime*4:walk*.7;
