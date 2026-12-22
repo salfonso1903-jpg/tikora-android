@@ -36,8 +36,7 @@ bool UTimeShiftSaveSubsystem::LoadSnapshot(ACharacter* Character, UTimeShiftHeal
     Character->SetActorTransform(Save->PlayerTransform);
     if (Health)
     {
-        const float RestoreAmount = Save->Health - Health->CurrentHealth;
-        if (RestoreAmount > 0.0f) Health->RestoreHealth(RestoreAmount);
+        Health->SetHealth(Save->Health);
     }
     return true;
 }
