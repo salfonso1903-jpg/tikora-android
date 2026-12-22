@@ -19,6 +19,15 @@ void UTimeShiftHealthComponent::RestoreHealth(float Amount)
     CurrentHealth = FMath::Clamp(CurrentHealth + Amount, 0.0f, MaxHealth);
     OnRep_Health();
 }
+void UTimeShiftHealthComponent::SetHealth(float NewHealth)
+{
+    if (!GetOwner() || GetOwner()->GetNetMode() == NM_Client) return;
+    CurrentHealth = FMath::Clamp(NewHealth, 0.0f, MaxHealth);
+    bDeathSent = CurrentHealth <= 0.0f;
+    OnRep_Health();
+    if (bDeathSent) OnDeath.Broadcast();
+}
+
 void UTimeShiftHealthComponent::OnRep_Health()
 {
     OnHealthChanged.Broadcast(CurrentHealth, MaxHealth);
