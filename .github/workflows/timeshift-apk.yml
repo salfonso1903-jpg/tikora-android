@@ -1,4 +1,4 @@
-name: TIME SHIFT Android APK
+name: TIME SHIFT 3D Android APK
 
 on:
   push:
@@ -14,65 +14,51 @@ permissions:
 
 jobs:
   build:
-    name: Build debug APK
+    name: Build TIME SHIFT 3D APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout TIME SHIFT branch
         uses: actions/checkout@v4
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
-
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools"
-
       - name: Install Android platform and build tools
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Verify game web files
+      - name: Install dependencies and build 3D game
         working-directory: timeshift
         run: |
+          npm install --no-audit --no-fund
+          npm run build
           test -s www/index.html
-          grep -q "TIME SHIFT" www/index.html
-
-      - name: Install Capacitor
-        working-directory: timeshift
-        run: npm install --no-audit --no-fund
-
       - name: Add Android platform
         working-directory: timeshift
         run: npx cap add android
-
       - name: Sync Android platform
         working-directory: timeshift
         run: npx cap sync android
-
       - name: Build APK
-        working-directory: timeshift
+        working-directory: timeshift/android
         run: |
-          cd android
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
-
       - name: Verify APK
         run: |
           test -s timeshift/android/app/build/outputs/apk/debug/app-debug.apk
           ls -lh timeshift/android/app/build/outputs/apk/debug/app-debug.apk
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: TIME-SHIFT-APK-0.3.0
+          name: TIME-SHIFT-3D-APK-0.5.0
           path: timeshift/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
