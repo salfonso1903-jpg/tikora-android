@@ -12,6 +12,8 @@
 ATimeShiftCharacter::ATimeShiftCharacter()
 {
     PrimaryActorTick.bCanEverTick = false;
+    bReplicates = true;
+    Health = CreateDefaultSubobject<UTimeShiftHealthComponent>(TEXT("Health"));
     bUseControllerRotationPitch = false;
     bUseControllerRotationYaw = false;
     bUseControllerRotationRoll = false;
@@ -39,6 +41,13 @@ ATimeShiftCharacter::ATimeShiftCharacter()
 void ATimeShiftCharacter::BeginPlay()
 {
     Super::BeginPlay();
+}
+
+float ATimeShiftCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+    const float Applied = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+    if (Health) Health->ApplyDamage(Applied);
+    return Applied;
 }
 
 void ATimeShiftCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
