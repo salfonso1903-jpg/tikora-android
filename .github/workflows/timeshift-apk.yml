@@ -60,7 +60,10 @@ jobs:
           npm install --no-audit --no-fund
           npm run build
           test -s www/index.html
-          test -s www/assets/knight.glb\n          test -s www/assets/colosseum.glb\n          test -s www/assets/castle.glb\n          test -s www/assets/horse.glb
+          test -s www/assets/knight.glb
+          test -s www/assets/colosseum.glb
+          test -s www/assets/castle.glb
+          test -s www/assets/horse.glb
       - name: Add Android platform
         working-directory: timeshift
         run: npx cap add android
