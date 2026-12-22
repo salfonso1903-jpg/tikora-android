@@ -1,0 +1,16 @@
+{
+  "name": "time-shift-mobile",
+  "version": "0.3.0",
+  "private": true,
+  "description": "TIME SHIFT browser game packaged for Android",
+  "scripts": {
+    "android": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.4.0",
+    "@capacitor/android": "^7.4.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.0"
+  }
+}
