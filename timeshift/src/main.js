@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { SkeletonUtils } from 'three/addons/utils/SkeletonUtils.js';
 
 const canvas = document.querySelector('#game');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false, powerPreference:'high-performance'});
@@ -119,6 +121,88 @@ const hbody=sphere(horse,mat('#64452f'),0,1.1,0,1.25,.65,.55);const hneck=cylind
 for(const x of [-.75,.75])for(const z of [-.3,.3])cylinder(horse,mat('#493123'),x,.46,z,.1,.13,.9,8);
 horse.position.set(5,0,3);scene.add(horse);
 
+// Imported CC0 game-ready GLB assets: animated knight/enemies, textured castle and horse.
+const gltfLoader = new GLTFLoader();
+const assetBase = import.meta.env.BASE_URL + 'assets/';
+function fitAsset(model, targetHeight, faceForward=true) {
+ const bounds = new THREE.Box3().setFromObject(model);
+ const size = new THREE.Vector3(); bounds.getSize(size);
+ const factor = targetHeight / Math.max(size.y, .001);
+ model.scale.setScalar(factor);
+ model.position.y -= bounds.min.y * factor;
+ if (faceForward) model.rotation.y = Math.PI;
+ model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+ return model;
+}
+function attachAnimatedAsset(target, gltf, targetHeight) {
+ const model = SkeletonUtils.clone(gltf.scene);
+ fitAsset(model, targetHeight, true);
+ // Keep the controller/root and physics logic, replace only the temporary blockout body.
+ for (const child of target.children) child.visible = false;
+ target.add(model);
+ const mixer = new THREE.AnimationMixer(model);
+ const clips = gltf.animations || [];
+ const findClip = (...names) => clips.find(c => names.some(n => c.name.toLowerCase().includes(n)));
+ const selected = {
+  idle: findClip('idle'),
+  walk: findClip('walking_a','walking','walk','running_a'),
+  run: findClip('running_a','running','run'),
+  attack: findClip('1h_melee_attack_chop','melee_attack','attack'),
+  death: findClip('death_a','death')
+ };
+ const actions = {};
+ for (const [key, clip] of Object.entries(selected)) if (clip) actions[key] = mixer.clipAction(clip);
+ target.userData.assetModel = model;
+ target.userData.assetMixer = mixer;
+ target.userData.assetActions = actions;
+ target.userData.activeAssetAction = '';
+ return model;
+}
+function playAssetAction(target, key) {
+ const actions = target.userData.assetActions;
+ if (!actions || !actions[key] || target.userData.activeAssetAction === key) return;
+ const next = actions[key], previous = actions[target.userData.activeAssetAction];
+ next.reset().fadeIn(.18).play();
+ if (previous) previous.fadeOut(.18);
+ target.userData.activeAssetAction = key;
+}
+async function loadGameAssets() {
+ const jobs = [
+  ['knight','knight.glb'],['skeleton','skeleton-warrior.glb'],
+  ['castle','castle-gatehouse.glb'],['horse','horse.glb']
+ ];
+ const loaded = {};
+ await Promise.all(jobs.map(async ([key,file]) => {
+  try { loaded[key] = await gltfLoader.loadAsync(assetBase + file); }
+  catch (err) { console.warn('Asset load failed:', file, err); }
+ }));
+ if (loaded.knight) {
+  attachAnimatedAsset(player, loaded.knight, 2.05);
+  playAssetAction(player,'idle');
+ }
+ if (loaded.skeleton) {
+  for (const enemy of enemies) {
+   attachAnimatedAsset(enemy, loaded.skeleton, 2.0);
+   playAssetAction(enemy,'idle');
+  }
+ }
+ if (loaded.castle) {
+  const castle = SkeletonUtils.clone(loaded.castle.scene);
+  fitAsset(castle, 18, false);
+  castle.position.set(0,0,-28);
+  worlds.medieval.add(castle);
+ }
+ if (loaded.horse) {
+  const mount = SkeletonUtils.clone(loaded.horse.scene);
+  fitAsset(mount, 1.7, true);
+  for (const child of horse.children) child.visible = false;
+  horse.add(mount); horse.visible = false;
+ }
+ if (loaded.knight || loaded.skeleton || loaded.castle) say('3D model varlıkları yüklendi.');
+}
+loadGameAssets();
+
+
 const state={hp:100,gold:1200,level:1,kills:0,xp:0,yaw:0,pitch:.18,vy:0,onGround:true,moveX:0,moveY:0,attackTime:0,attackCooldown:0,invuln:0};
 const ui={hpText:document.querySelector('#hpText'),hpBar:document.querySelector('#hpBar'),level:document.querySelector('#levelText'),gold:document.querySelector('#goldText'),kills:document.querySelector('#killsText'),missionTitle:document.querySelector('#missionTitle'),missionText:document.querySelector('#missionText'),message:document.querySelector('#message')};
 let msgTimer=0;
@@ -153,7 +237,8 @@ document.querySelector('#jump').addEventListener('pointerdown',e=>{e.preventDefa
 document.querySelector('#interact').addEventListener('pointerdown',e=>{e.preventDefault();if(player.position.distanceTo(horse.position)<3.3){horse.visible=true;say('Atın yanında keşif yapıyorsun.');}else say('Yakında etkileşime girilecek bir nesne yok.');});
 
 function attack(){
- if(state.attackCooldown>0)return;state.attackTime=.42;state.attackCooldown=.62;
+ if(state.attackCooldown>0)return;
+ playAssetAction(player,'attack');state.attackTime=.42;state.attackCooldown=.62;
  let target=null,best=3.5;
  const forward=new THREE.Vector3(-Math.sin(state.yaw),0,-Math.cos(state.yaw));
  for(const e of enemies){if(e.userData.health<=0)continue;const d=e.position.clone().sub(player.position);const dist=d.length();d.y=0;d.normalize();if(dist<best&&d.dot(forward)>.05){best=dist;target=e;}}
@@ -161,7 +246,7 @@ function attack(){
  else say('Saldırı boşa gitti.');
  updateHud();
 }
-function damage(amount){if(state.invuln>0)return;state.hp=Math.max(0,state.hp-amount);state.invuln=.75;if(state.hp===0){state.hp=100;player.position.set(0,0,7);say('Yenildin. Kalede yeniden doğdun.');}updateHud();}
+function damage(amount){if(state.invuln>0)return;state.hp=Math.max(0,state.hp-amount);state.invuln=.75;if(state.hp===0){state.hp=100;player.position.set(0,0,7);playAssetAction(player,'idle');say('Yenildin. Kalede yeniden doğdun.');}updateHud();}
 
 const clock=new THREE.Clock();
 const vForward=new THREE.Vector3(),vRight=new THREE.Vector3(),move=new THREE.Vector3();
@@ -186,8 +271,8 @@ function animate(){
  player.userData.leftArm.rotation.x=-walk*.7;player.userData.rightArm.rotation.x=state.attackTime>0?-2.4+state.attackTime*4:walk*.7;
  player.userData.sword.rotation.z=state.attackTime>0?Math.sin((.42-state.attackTime)/.42*Math.PI)*1.2:0;
  // Enemy pursuit and attack loops
- for(const e of enemies){if(!e.visible)continue;const d=player.position.clone().sub(e.position);d.y=0;const dist=d.length();if(dist<17){d.normalize();if(dist>1.55)e.position.addScaledVector(d,1.65*dt);else{e.userData.cool-=dt;if(e.userData.cool<=0){damage(7);e.userData.cool=1.25;}}e.rotation.y=Math.atan2(-d.x,-d.z);}
- const phase=t*7+e.userData.phase;e.userData.leftLeg.rotation.x=Math.sin(phase)*.4;e.userData.rightLeg.rotation.x=-Math.sin(phase)*.4;e.userData.rightArm.rotation.x=Math.sin(phase)*.2;}
+ for(const e of enemies){if(!e.visible)continue;const d=player.position.clone().sub(e.position);d.y=0;const dist=d.length();if(dist<17){d.normalize();if(dist>1.55)e.position.addScaledVector(d,1.65*dt);else{e.userData.cool-=dt;if(e.userData.cool<=0){damage(7);playAssetAction(e,'attack');e.userData.attackAnimTime=.7;e.userData.cool=1.25;}}e.rotation.y=Math.atan2(-d.x,-d.z);}
+ const phase=t*7+e.userData.phase;e.userData.leftLeg.rotation.x=Math.sin(phase)*.4;e.userData.rightLeg.rotation.x=-Math.sin(phase)*.4;e.userData.rightArm.rotation.x=Math.sin(phase)*.2;e.userData.attackAnimTime=Math.max(0,(e.userData.attackAnimTime||0)-dt);if(e.userData.assetMixer){e.userData.assetMixer.update(dt);if(e.userData.attackAnimTime<=0)playAssetAction(e,dist>1.8?'walk':'idle');}}
  const cameraDistance=8.6;camOffset.set(Math.sin(state.yaw)*cameraDistance,4.1+state.pitch*5,Math.cos(state.yaw)*cameraDistance);
  const desired=player.position.clone().add(camOffset);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1.25,player.position.z);
  sun.position.set(player.position.x-22,32,player.position.z+18);sun.target.position.copy(player.position);sun.target.updateMatrixWorld();
