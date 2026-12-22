@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080d18">
+<title>TIME SHIFT • 3D</title>
+<style>
+:root{color-scheme:dark;--cyan:#77e5ff;--gold:#f0c776;--panel:#101c2edc;--line:#7594b744}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d18;color:#eef7ff;font-family:system-ui,Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:linear-gradient(135deg,#111f32dc,#07111ddb);border:1px solid var(--line);box-shadow:0 8px 26px #0005;backdrop-filter:blur(9px);border-radius:13px}
+#brand{position:absolute;top:env(safe-area-inset-top,8px);left:12px;padding:8px 12px;letter-spacing:2px;font-weight:1000;font-size:15px}#brand span{color:var(--gold)}
+#mission{position:absolute;top:56px;left:12px;padding:9px 12px;width:min(275px,65vw);font-size:12px;line-height:1.4}
+#mission strong{color:#ffe3a3;display:block;font-size:12px;margin-bottom:3px}
+#stats{position:absolute;top:8px;right:10px;padding:8px 10px;min-width:130px;font-size:11px}
+.statline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:3px 0}
+.meter{height:6px;border-radius:8px;background:#34465c;overflow:hidden;margin:3px 0 6px}.meter i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#e34f59,#4bd58b)}
+#eras{position:absolute;top:112px;right:10px;display:flex;gap:5px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width:190px}
+button{font:700 11px system-ui;color:#f4f8ff;border:1px solid #9fc6e34a;background:linear-gradient(180deg,#1b3552eF,#102238ee);border-radius:9px;padding:8px 9px;box-shadow:0 3px 10px #0005}
+button.active{border-color:var(--cyan);color:#baf4ff;box-shadow:0 0 0 1px #59d9ff66,0 0 15px #3ecbff55}
+#message{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:10px 15px;text-align:center;font-weight:800;font-size:13px;opacity:0;transition:opacity .2s}
+#message.show{opacity:1}
+#bottom{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:flex-end;justify-content:space-between}
+#stickOuter{width:116px;height:116px;border-radius:50%;position:relative;background:#10243dbb;border:1px solid #b4d8ef55;box-shadow:inset 0 0 20px #0008;pointer-events:auto;touch-action:none}
+#stick{position:absolute;width:48px;height:48px;left:33px;top:33px;border-radius:50%;background:linear-gradient(145deg,#85dff4,#23638b);border:2px solid #d8f8ff99;box-shadow:0 4px 14px #0008}
+#actions{display:flex;gap:8px;align-items:flex-end;pointer-events:auto}
+.action{width:66px;height:66px;border-radius:50%;font-size:11px;border:1px solid #ffffff66;background:radial-gradient(circle at 35% 25%,#286d94,#102a45);touch-action:manipulation}
+#attack{width:78px;height:78px;background:radial-gradient(circle at 35% 25%,#c15d4d,#522324);border:2px solid #ffc1a5aa;font-size:12px}
+#jump{background:radial-gradient(circle at 35% 25%,#507eac,#182c4b)}
+#interact{background:radial-gradient(circle at 35% 25%,#98713a,#3b2c1b)}
+#footer{position:absolute;bottom:calc(136px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:10px;color:#d8e7f2b8;white-space:nowrap;text-shadow:0 2px 4px #000}
+#help{position:absolute;right:10px;bottom:calc(140px + env(safe-area-inset-bottom,0px));font-size:10px;padding:7px 9px;pointer-events:none}
+@media(min-width:800px){#bottom{left:30px;right:30px;bottom:25px}#mission{top:67px}#eras{top:15px;left:50%;right:auto;transform:translateX(-50%);max-width:none}#stickOuter{width:130px;height:130px}#stick{left:39px;top:39px}#footer{bottom:30px}#help{bottom:170px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div id="brand" class="panel">TIME <span>SHIFT</span> <small style="font-size:9px;color:#9bb5ce;letter-spacing:1px">3D</small></div>
+ <div id="mission" class="panel"><strong id="missionTitle">SINIR KALESİ • SAVUNMA</strong><span id="missionText">Haydutları durdur. Savaş alanını keşfet.</span></div>
+ <div id="stats" class="panel">
+  <div class="statline"><span>CAN</span><b id="hpText">100 / 100</b></div><div class="meter"><i id="hpBar"></i></div>
+  <div class="statline"><span>SEVİYE</span><b id="levelText">1</b></div>
+  <div class="statline"><span>ALTIN</span><b id="goldText">1.200</b></div>
+  <div class="statline"><span>YENİLENEN</span><b id="killsText">0</b></div>
+ </div>
+ <div id="eras">
+  <button class="active" data-era="medieval">ORTA ÇAĞ</button>
+  <button data-era="ancient">ANTİK</button>
+  <button data-era="modern">GÜNÜMÜZ</button>
+  <button data-era="future">GELECEK</button>
+ </div>
+ <div id="message" class="panel"></div>
+ <div id="help" class="panel">Sürükle: kamera • WASD: hareket</div>
+ <div id="footer">3D OYNANABİLİR ÖN SÜRÜM • TEK OYUNCULU</div>
+ <div id="bottom">
+  <div id="stickOuter"><div id="stick"></div></div>
+  <div id="actions">
+   <button id="interact" class="action">ETKİLEŞİM</button>
+   <button id="jump" class="action">ZIPLA</button>
+   <button id="attack" class="action">⚔<br>SALDIR</button>
+  </div>
+ </div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body></html>
