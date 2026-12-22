@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "TimeShiftHealthComponent.h"
 #include "TimeShiftCharacter.generated.h"
 
 class UCameraComponent;
@@ -18,6 +19,10 @@ public:
 
 protected:
     virtual void BeginPlay() override;
+    virtual float TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Health")
+    TObjectPtr<UTimeShiftHealthComponent> Health;
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
     void MoveForward(float Value);
