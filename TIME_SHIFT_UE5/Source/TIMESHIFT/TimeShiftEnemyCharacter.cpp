@@ -9,6 +9,7 @@
 ATimeShiftEnemyCharacter::ATimeShiftEnemyCharacter()
 {
     PrimaryActorTick.bCanEverTick = false;
+    bReplicates = true;
     Health = CreateDefaultSubobject<UTimeShiftHealthComponent>(TEXT("Health"));
     AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
     AIControllerClass = AAIController::StaticClass();
@@ -46,6 +47,13 @@ void ATimeShiftEnemyCharacter::AttackTarget()
     if (AttackMontage && GetMesh() && GetMesh()->GetAnimInstance()) GetMesh()->GetAnimInstance()->Montage_Play(AttackMontage);
     UGameplayStatics::ApplyDamage(TargetPlayer.Get(), AttackDamage, GetController(), this, UDamageType::StaticClass());
 }
+float ATimeShiftEnemyCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+    const float Applied = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+    if (Health) Health->ApplyDamage(Applied);
+    return Applied;
+}
+
 void ATimeShiftEnemyCharacter::HandleDeath()
 {
     GetWorldTimerManager().ClearTimer(ThinkTimer);
