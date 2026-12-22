@@ -1,0 +1,6 @@
+{
+  "appId": "com.timeshift.game",
+  "appName": "TIME SHIFT",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
