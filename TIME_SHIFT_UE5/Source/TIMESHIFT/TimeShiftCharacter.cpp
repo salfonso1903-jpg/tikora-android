@@ -7,6 +7,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "TimeShiftEraManager.h"
 #include "EngineUtils.h"
+#include "Engine/Engine.h"
 
 ATimeShiftCharacter::ATimeShiftCharacter()
 {
@@ -81,6 +82,7 @@ void ATimeShiftCharacter::LookCamera(float Value)
 
 void ATimeShiftCharacter::Attack()
 {
+    if (!Controller || !GetWorld()) return;
     const float Now = GetWorld()->GetTimeSeconds();
     if (Now - LastAttackTime < AttackCooldown) return;
     LastAttackTime = Now;
@@ -120,6 +122,11 @@ void ATimeShiftCharacter::Interact()
     FCollisionQueryParams Params(SCENE_QUERY_STAT(TimeShiftInteract), false, this);
     if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params) && Hit.GetActor())
     {
-        Hit.GetActor()->ReceiveActorOnClicked(FKey());
+        if (GEngine)
+        {
+            GEngine->AddOnScreenDebugMessage(
+                -1, 1.5f, FColor::Cyan,
+                FString::Printf(TEXT("Etkilesim: %s"), *Hit.GetActor()->GetName()));
+        }
     }
 }
