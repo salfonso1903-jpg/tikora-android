@@ -15,6 +15,7 @@ public:
 protected:
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+    virtual float TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Enemy") TObjectPtr<UTimeShiftHealthComponent> Health;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Enemy|Combat") TObjectPtr<UAnimMontage> AttackMontage;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Enemy|AI", meta=(ClampMin="100.0")) float DetectionRadius = 1800.0f;
