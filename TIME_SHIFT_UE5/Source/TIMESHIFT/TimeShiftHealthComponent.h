@@ -18,6 +18,7 @@ public:
     UPROPERTY(BlueprintReadOnly, ReplicatedUsing=OnRep_Health, Category="Health") float CurrentHealth = 100.0f;
     UFUNCTION(BlueprintCallable, Category="Health") void ApplyDamage(float Amount);
     UFUNCTION(BlueprintCallable, Category="Health") void RestoreHealth(float Amount);
+    UFUNCTION(BlueprintCallable, Category="Health") void SetHealth(float NewHealth);
     UFUNCTION(BlueprintPure, Category="Health") bool IsDead() const { return CurrentHealth <= 0.0f; }
 protected:
     UFUNCTION() void OnRep_Health();
