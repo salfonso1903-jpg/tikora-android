@@ -34,12 +34,25 @@ jobs:
           packages: "platform-tools"
       - name: Install Android platform and build tools
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Download CC0 3D models
+        working-directory: timeshift
+        run: |
+          mkdir -p public/assets
+          curl -L --fail --retry 3 -A "Mozilla/5.0" "https://gamecrew.ai/library/community--model-knight-016c53/file/model.glb" -o public/assets/knight.glb
+          curl -L --fail --retry 3 -A "Mozilla/5.0" "https://gamecrew.ai/library/community--model-skeleton_warrior-24f451/file/model.glb" -o public/assets/skeleton-warrior.glb
+          curl -L --fail --retry 3 -A "Mozilla/5.0" "https://cdn.mint.gg/owned-artifacts/2642686bece18dedfcf198e92491a798cf8fec9c0a1da07793269643911e80b9" -o public/assets/castle-gatehouse.glb
+          curl -L --fail --retry 3 -A "Mozilla/5.0" "https://grab3d.com/dl/low-poly-horse/low-poly-horse.glb" -o public/assets/horse.glb
+          test -s public/assets/knight.glb
+          test -s public/assets/skeleton-warrior.glb
+          test -s public/assets/castle-gatehouse.glb
+          test -s public/assets/horse.glb
       - name: Install dependencies and build 3D game
         working-directory: timeshift
         run: |
           npm install --no-audit --no-fund
           npm run build
           test -s www/index.html
+          test -s www/assets/knight.glb
       - name: Add Android platform
         working-directory: timeshift
         run: npx cap add android
@@ -58,7 +71,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: TIME-SHIFT-3D-APK-0.5.0
+          name: TIME-SHIFT-3D-APK-0.6.0
           path: timeshift/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
