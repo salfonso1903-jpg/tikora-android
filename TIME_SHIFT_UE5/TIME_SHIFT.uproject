@@ -1,0 +1,10 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "",
+  "Category": "Games",
+  "Description": "TIME SHIFT - third-person time-travel action adventure",
+  "Modules": [
+    { "Name": "TIMESHIFT", "Type": "Runtime", "LoadingPhase": "Default" }
+  ],
+  "TargetPlatforms": [ "Android", "Windows" ]
+}
