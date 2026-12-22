@@ -1,28 +1,47 @@
-# TIME SHIFT — Unreal Engine 5 project foundation
+# TIME SHIFT — Unreal Engine 5 source foundation
 
-This folder is a native Unreal Engine C++ project foundation. It replaces the previous HTML/Three.js demo as the intended long-term production base.
+This is a native Unreal Engine C++ project foundation for the planned four-era, third-person action-adventure game. It is not the old HTML/Three.js phone demo.
 
-## Current source included
-- Third-person character movement, spring-arm follow camera and jump.
-- Melee trace with damage application and an animation-montage hook.
-- Four-era manager (Ancient, Medieval, Modern, Future) that swaps groups of placed world actors.
-- Enemy/weapon/interaction extension points intended for Blueprint authoring.
-- Android input mappings, virtual joystick defaults, Vulkan + OpenGL ES compatibility options and a mobile rendering baseline.
+## Gameplay code currently present
+- Third-person character movement, spring-arm follow camera, jump, mouse/gamepad axis mappings and mobile virtual joystick baseline.
+- Melee line trace, attack cooldown, animation-montage hook and point-damage dispatch.
+- Player health component with health/death events and replicated health properties.
+- Enemy character foundation with AIController pursuit, attack distance, attack cooldown, attack montage hook and a health component.
+- Four-era manager that activates one authored set of world actors at a time: Ancient, Medieval, Modern and Future.
+- Portal actor with functions to switch to a particular era or cycle to the next era.
+- Horse character foundation with server-authority mount/dismount functions and a saddle socket setting.
+- Data-asset quest definitions and a quest component with progress/completion/reward-claim events.
+- SaveGame data model and GameInstance save subsystem for level, XP, gold, health, era and player transform.
+- Android package settings, touch control baseline and mobile-oriented rendering settings.
 
-## Important: what is not included yet
-This is **not a finished game and does not contain the promised cinematic world assets**. It does not yet include a cooked map, animation blueprints, character/horse/weapon assets, mission scripting, AI, networking, or a tested Android package. The source is the foundation those production assets and systems must be built on. No APK is produced by this repository workflow.
+## Not yet built — do not treat this as a finished game
+The repo does not yet include a playable, authored level or the high-fidelity assets shown in the concept images. It still needs:
+- Finished hero, enemy, horse, vehicle and weapon skeletal meshes with production materials and textures.
+- Locomotion, horse-riding, hit-reaction, melee, ranged-combat, death and cinematic animation blueprints/montages.
+- Detailed environments for all four eras, lighting, set dressing, destruction and portal VFX.
+- A complete HUD, inventory, equipment, character progression, shops and mission presentation.
+- Authored quest content, spawn points, navigation mesh, enemy behaviour tuning and boss encounters.
+- Multiplayer session backend, server-authoritative combat, replicated world state, persistence service, matchmaking and anti-cheat.
+- Unreal Editor compilation, packaged Android build and physical-device performance, memory, thermal and gameplay testing.
+
+The C++ has not been compiled in Unreal Editor in this environment. This repo branch does not contain an Unreal-generated map asset or cooked content, and no Unreal Android APK has been produced. A build toolchain with a licensed Unreal Engine installation and Android SDK/NDK is required to make and test that APK.
+
+## Recommended production order
+1. Build one polished medieval fortress vertical slice: one hero, one enemy type, one quest, a horse, a time portal, combat animations, save/load and mobile HUD.
+2. Profile that slice on the actual Android target device; fix frame rate, load times, memory and thermal behaviour.
+3. Reuse the stable systems to author the Ancient, Modern and Future eras.
+4. Add online sessions and server-authoritative gameplay only after offline combat, progression and persistence are reliable.
+5. Expand to larger battlefields, factions, sieges, mounts, vehicles and live events.
 
 ## Open on a development PC
-1. Install a matching Unreal Engine 5 release from the Epic Games Launcher and the Android platform support components.
-2. Open `TIME_SHIFT.uproject`. Let Unreal generate project files and compile the C++ module.
-3. Create `Content/Maps/L_Main` and assign it as the default startup map.
-4. Add a third-person skeletal character mesh and an Animation Blueprint to the character mesh component. Assign an attack montage to `AttackMontage`.
-5. Place one `TimeShiftEraManager` in the level. Assign the four sets of environment actors to the matching era arrays.
-6. Add NavMeshBoundsVolume and authored enemy Blueprints; configure collision channels so melee traces hit enemy pawns.
-7. Build and profile on the actual target Android phone. Enable Vulkan and keep OpenGL ES 3.2 fallback for compatible devices.
+1. Install a matching Unreal Engine 5 version in Epic Games Launcher and add Android SDK/NDK platform support.
+2. Open TIME_SHIFT.uproject, generate project files and compile the C++ module.
+3. Create Content/Maps/L_Main, make it the default map, and author the first fortress arena.
+4. Create a Blueprint derived from ATimeShiftCharacter; assign a high-quality rigged hero mesh, locomotion Animation Blueprint and attack montage.
+5. Create enemy Blueprints derived from ATimeShiftEnemyCharacter; assign rigged meshes and animations. Add a NavMeshBoundsVolume and tune AI navigation.
+6. Place a ATimeShiftEraManager; assign the four era actor collections, then place portals and configure their destinations.
+7. Create quest Data Assets and bind quest, health, inventory, interaction and save events to the HUD.
+8. Configure a horse skeletal mesh with a Saddle socket and mount/dismount animations.
+9. Package and profile on actual Android hardware. Keep quality tiers for different device classes.
 
-## First production milestone
-Do not attempt four huge worlds or MMO networking simultaneously. Finish one polished vertical slice first: a detailed medieval fortress district, one hero with complete locomotion/combat animations, mounted horse, one enemy archetype, one quest, one time portal and stable mobile performance. Then reuse the gameplay systems for Ancient, Modern and Future eras. Multiplayer comes after server-authoritative combat and persistence are designed.
-
-## Mobile graphics
-UE mobile quality is hardware-dependent. Use device scalability tiers and test on actual phones. Do not assume desktop Nanite/Lumen settings or the experimental desktop renderer on Android are safe defaults. See Epic's mobile and Vulkan documentation linked below.
+No quality or feature should be marked complete until it is built, tested and verified in the packaged Android game.
